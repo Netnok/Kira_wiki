@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=0a3a8532b0`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=b63e4381fc`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -76,7 +76,7 @@ function sentence(q, seen, self, n0) {
   }).join('');
 }
 const quote = (x, id) => { const seen = new Set(); return `<blockquote class="q">${x.split('\n').map(l => `<p>${esc0(l.replace(/^>\s?/, ''), seen, id)}</p>`).join('')}</blockquote>`; }; /* 「> 」 줄 여러 개는 한 인용문. 말한 사람은 **이름** */
-const para = (x, id) => x.startsWith('> ') ? quote(x, id) : x.startsWith('### ') ? `<h4 class="sub">${esc(x.slice(4))}</h4>` : `<p>${rich(x, id)}</p>`; /* 「### 」는 작은 제목 */
+const para = (x, id) => x.startsWith('> ') ? quote(x, id) : x.startsWith('### ') ? `<h4 class="sub">${esc(x.slice(4))}</h4>` : x.startsWith('- ') ? list(x.split('\n').map(l => l.replace(/^- /, '')), id) : `<p>${rich(x, id)}</p>`; /* 「### 」는 작은 제목, 「- 」는 목록 */
 const rich = (s, self, n) => { const seen = new Set(); return esc0(s, seen, self, n); };
 /* 꾸밈: ~~취소선~~, **굵게** */
 const DECO = /(~~.+?~~|\*\*.+?\*\*)/;
