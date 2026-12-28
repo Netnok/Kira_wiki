@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=266ff383ac`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=b15efccc9d`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -30,6 +30,7 @@ function prep() {
   D.names = new Map();
   const add = (o, k) => names(o).forEach(a => { if (a.length < 2 || NOLINK.has(a)) return; if (!D.names.has(a)) D.names.set(a, []); const L = D.names.get(a); if (!L.some(x => x.o === o)) L.push({ o, k }); });
   D.people.forEach(p => add(p, 'p')); D.abilities.forEach(a => add(a, 'a'));
+  add({ id: 'demonkind', name: '마족' }, 'w'); /* 종족 문서도 본문에서 연결한다 */
   const keys = [...D.names.keys()].sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   D.rx = new RegExp(keys.join('|'), 'g');
   D.threads.forEach(t => { t.ft = t.done ? [t.title, t.headline, ...['plot', 'side', 'ifs', 'battles', 'setting', 'abilities', 'people'].flatMap(k => (t[k] || []).map(x => typeof x === 'string' ? x : [x.t, ...x.s].join(' ')))].join('\n') : ''; });
@@ -56,7 +57,7 @@ function link(s, seen, self, n) {
     let c = D.names.get(a).filter(x => inScope(x.o, a, n));
     /* 여럿이 같은 이름을 쓰면 문서 제목이 그 이름인 쪽(인물 먼저)으로 정한다. */
     if (c.length > 1) { const q = c.filter(x => x.o.name === a); c = q.filter(x => x.k === 'p').length === 1 ? q.filter(x => x.k === 'p') : q.length ? q.slice(0, 1) : c; }
-    if (c.length !== 1 || c[0].o.id === self || seen.has(c[0].o.id)) continue;
+    if (c.length !== 1 || c[0].o.id === self || seen.has(c[0].o.id) || c[0].k === 'w' && location.hash === '#w-' + c[0].o.id) continue;
     seen.add(c[0].o.id);
     out += esc(s.slice(last, i)) + `<a href="#${c[0].k}-${c[0].o.id}">${c[0].o.ruby && a.startsWith(c[0].o.name) || c[0].o.ruby && a.length > c[0].o.ruby.length && a.includes(c[0].o.name) ? rb(c[0].o) : esc(a)}</a>`; last = e;
   }
