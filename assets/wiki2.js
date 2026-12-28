@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=b63e4381fc`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=37095b25df`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -149,10 +149,10 @@ const commonNav = a => {
 /* 능력 문서와 인물 문서 맨 위에 함께 쓴다. 인물 문서에서는 { user: id }만 넘긴다 */
 const abilNav = a => {
   if (a.common) return commonNav(a);
-  const u = D.byP[a.user], L = D.abilities.filter(x => u ? x.user === a.user || x.also?.includes(a.user) : !x.user && !x.common && x.kind === a.kind); if (L.length < (a.id ? 2 : 1)) return '';
+  const u = D.byP[a.user], L = D.abilities.filter(x => u ? x.user === a.user || x.also?.includes(a.user) : a.type === '보조마법' ? x.type === a.type : !x.user && !x.common && x.kind === a.kind && x.type !== '보조마법'); if (L.length < (a.id ? 2 : 1)) return '';
   const K = ['스탠드', '마법', '기적', '파문', '회전', '파장', '기타 기술', '체질', '물건'], it = x => ({ id: x.id, h: 'a-' + x.id, t: x.name, ruby: x.ruby, hanja: x.hanja });
   const G = [...K.map(k => [k, L.filter(x => x.kind === k && !x.common).map(it)]), ['익힌 기술', L.filter(x => x.common).map(it)]].filter(x => x[1].length), me = a.id;
-  if (!u) return navHtml('사용자가 정해지지 않은 ' + a.kind, 'f0', G, me, L.length + '개');
+  if (!u) return navHtml(a.type === '보조마법' ? a.type : '그 밖의 ' + a.kind, 'f0', G, me, L.length + '개');
   /* 인물 한 명의 문서 묶음: 이름을 크게 단 어두운 상자. 작중 행적을 따로 뗀 인물은 「문서」 줄도 나온다 */
   if (artOf('p-' + u.id).parts) G.unshift(['문서', [{ id: '', h: 'p-' + u.id, t: '본문' }, { id: 'history', h: `p-${u.id}/history`, t: '작중 행적' }]]);
   return `<details class="hero${u.img ? ' pic' : ''}" open style="--fc:${u.color || fc(u.faction)}"><summary>${me || a.hist ? `<a href="#p-${u.id}">${esc(u.name)}</a>` : `<span>${esc(u.name)}</span>`}</summary><div class="hg">${G.map(([g, X]) => `<div class="hr"><b>${esc(g)}</b><div>${X.map(x => x.id && x.id === (a.hist ? 'history' : me) || !x.id && !me && !a.hist ? `<span class="me">${rb(x)}</span>` : `<a href="#${x.h}">${rb(x)}</a>`).join('')}</div></div>`).join('')}</div>${u.img ? `<img class="hf${u.imgSource ? ' aa' : ''}" src="${esc(encodeURI(u.img))}" alt="">` : ''}</details>`;
