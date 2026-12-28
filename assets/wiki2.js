@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=b7a12989bd`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=1b0cbeff27`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -30,7 +30,7 @@ function prep() {
   D.names = new Map();
   const add = (o, k) => names(o).forEach(a => { if (a.length < 2 || NOLINK.has(a)) return; if (!D.names.has(a)) D.names.set(a, []); const L = D.names.get(a); if (!L.some(x => x.o === o)) L.push({ o, k }); });
   D.people.forEach(p => add(p, 'p')); D.abilities.forEach(a => add(a, 'a'));
-  add({ id: 'demonkind', name: '마족' }, 'w'); /* 종족 문서도 본문에서 연결한다 */
+  add({ id: 'demonkind', name: '마족' }, 'w'); add({ id: 'mugan', name: '무간' }, 'w'); /* 종족 문서도 본문에서 연결한다 */
   const keys = [...D.names.keys()].sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   D.rx = new RegExp(keys.join('|'), 'g');
   D.threads.forEach(t => { t.ft = t.done ? [t.title, t.headline, ...['plot', 'side', 'ifs', 'battles', 'setting', 'abilities', 'people'].flatMap(k => (t[k] || []).map(x => typeof x === 'string' ? x : [x.t, ...x.s].join(' ')))].join('\n') : ''; });
