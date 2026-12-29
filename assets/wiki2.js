@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=569e084052`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=055e4c5870`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -164,7 +164,10 @@ const heroNav = (a, open, min) => {
   return `<details class="hero${u.img ? ' pic' : ''}"${open ? ' open' : ''} style="--fc:${u.color || fc(u.faction)}"><summary>${me || a.hist ? `<a href="#p-${u.id}">${esc(u.name)}</a>` : `<span>${esc(u.name)}</span>`}</summary><div class="hg">${G.map(([g, X]) => `<div class="hr"><b>${esc(g)}</b><div>${X.map(x => x.id && x.id === (a.hist ? 'history' : me) || !x.id && !me && !a.hist ? `<span class="me">${rb(x)}</span>` : `<a href="#${x.h}">${rb(x)}</a>`).join('')}</div></div>`).join('')}</div>${u.img ? `<img class="hf${u.imgSource ? ' aa' : ''}" src="${esc(encodeURI(u.img))}" alt="">` : ''}</details>`;
 };
 /* AA: data/aa.json의 글을 정보 상자 너비에 맞게 줄여 그림처럼 보여 준다. 누르면 원래 크기로 뜬다 */
-const aaPic = (key, name) => D.aa[key] ? `<button type="button" class="aav" data-aa="${key}" aria-label="${esc(name)} AA 크게 보기"><pre class="aa" aria-hidden="true">${esc(D.aa[key])}</pre></button>` : '';
+/* 따로 넣은 AA가 없으면 같은 인물(「이름(대체역사)」 등)의 AA를 같이 쓴다. 「@same:문서」는 그 문서와 같게, 「@none」은 비워 둔다 */
+const aaBase = o => o.name.replace(/\(.*\)$/, ''), aaTwin = key => { const L = key[0] === 'p' ? D.people : D.abilities.filter(a => a.kind === '스탠드'), o = L.find(x => x.id === key.slice(2)), T = o ? L.filter(x => aaBase(x) === aaBase(o)) : [], r = T.find(x => x.name === aaBase(x)); return r && r !== o ? key[0] + '-' + r.id : ''; };
+const aaOf = key => { const v = D.aa[key]; if (v === '@none') return ''; if (v && !v.startsWith('@same:')) return v; const t = D.aa[v ? v.slice(6) : aaTwin(key)]; return t && t[0] !== '@' ? t : ''; };
+const aaPic = (key, name) => aaOf(key) ? `<button type="button" class="aav" data-aa="${key}" aria-label="${esc(name)} AA 크게 보기"><pre class="aa" aria-hidden="true">${esc(aaOf(key))}</pre></button>` : '';
 const aaCtx = document.createElement('canvas').getContext('2d');
 const aaFit = async () => {
   if (!document.querySelector('.aav')) return;
@@ -180,10 +183,10 @@ document.addEventListener('wiki:draw', aaFit); addEventListener('resize', aaFit)
 document.addEventListener('click', e => {
   const b = e.target.closest('.aav'); if (!b) return;
   const d = document.createElement('dialog'); d.className = 'aad'; d.innerHTML = '<button type="button" class="aax">닫기</button><div class="aas" tabindex="0"><pre class="aa"></pre></div>';
-  d.querySelector('pre').textContent = D.aa[b.dataset.aa]; d.addEventListener('click', x => { if (x.target === d || x.target.closest('.aax')) d.close(); }); d.addEventListener('close', () => d.remove());
+  d.querySelector('pre').textContent = aaOf(b.dataset.aa); d.addEventListener('click', x => { if (x.target === d || x.target.closest('.aax')) d.close(); }); d.addEventListener('close', () => d.remove());
   document.body.append(d); d.showModal();
 });
-const box = (col, h, sub, pic, rows) => `<aside class="box" style="--fc:${col}"><div class="hd"><h2>${h.name ? rb(h) : esc(h)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${pic ? `<div class="pic${pic.includes('class="aav"') ? ' haa' : ''}">${pic}</div>` : ''}<dl>${rows.filter(r => r && r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></aside>`;
+const box = (col, h, sub, pic, rows, aa) => `<aside class="box" style="--fc:${col}"><div class="hd"><h2>${h.name ? rb(h) : esc(h)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${aa ? `<div class="pic haa">${aa}</div>` : ''}${pic ? `<div class="pic">${pic}</div>` : ''}<dl>${rows.filter(r => r && r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></aside>`;
 /* fix: 같은 이름이 여럿이라 자동 연결이 틀리는 칸. {칸에 적힌 말: 문서 id 또는 [[말, 문서 id], …]} */
 const fixed = (c, self, fix) => c.split(', ').map(x => { const v = fix[x]; return !v ? rich(x, self) : (Array.isArray(v) ? v : [[x, v]]).map(([t, id]) => id ? `<a href="#p-${id}">${esc(t)}</a>` : esc(t)).join(''); }).join(', ');
 const table = (head, rows, self, fix) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${fix ? fixed(c, self, fix) : rich(c, self)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -346,7 +349,7 @@ const V = {
     const F = p.info || {}, plainRef = v => v.split(/(\[\d{1,3}\])/).map(x => /^\[\d/.test(x) ? ref(x.slice(1, -1)) : esc(x)).join('');
     const prof = [...['종족', '나이', '출신', '직업'].map(k => [k, Array.isArray(F[k]) ? F[k].map(([w, v]) => `<span class="age"><small>${esc(w)}</small>${plainRef(v)}</span>`).join('') : F[k] ? plainRef(F[k]) : '']), ['생일', F['생일'] ? plainRef(F['생일']) : ''], ['가족', (F['가족'] || []).map(([i, r]) => i ? `<a href="#p-${i}">${esc(D.byP[i].name)}</a> (${esc(r)})` : esc(r)).join('<br>')], ...(art.info || []).map(([k, v]) => [k, rich(v, id)])];
     return crumb('<a href="#home">대문</a>', '<a href="#people">등장인물</a>') + `<h1 class="title">${esc(p.name)}</h1>${see([...(art.see || []), ...twins(p)])}${abilNav({ user: id })}${personNav(id)}<article class="art">
-    ${box(col, p.name, '', aaPic('p-' + id, p.name) || (p.img ? `<img src="${esc(p.img)}" alt="" style="max-width:100%">` : mono(p)), [...prof, ['소속', placeOf(id)], ['상태', `${esc(p.status)}${p.statusAt ? ref(p.statusAt) : ''}`], ['스탠드', ab.filter(a => a.kind === '스탠드' && a.user === id).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`).join('<br>')], ['그 밖의 능력', ab.filter(a => a.kind !== '스탠드' && a.kind !== '물건' && (a.user === id || a.common)).sort((x, y) => !!y.common - !!x.common).slice(0, 6).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`).join('<br>')], ['첫 등장', appears(p)[0] ? `<a href="#t-${appears(p)[0]}">${appears(p)[0]}어장</a>` : ''], ['다른 이름', esc((art.alias || p.aliases.filter(a => a !== p.name)).join(', '))]])}${article(S)}</article>`;
+    ${box(col, p.name, '', aaOf('p-' + id) ? '' : p.img ? `<img src="${esc(p.img)}" alt="" style="max-width:100%">` : mono(p), [...prof, ['소속', placeOf(id)], ['상태', `${esc(p.status)}${p.statusAt ? ref(p.statusAt) : ''}`], ['스탠드', ab.filter(a => a.kind === '스탠드' && a.user === id).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`).join('<br>')], ['그 밖의 능력', ab.filter(a => a.kind !== '스탠드' && a.kind !== '물건' && (a.user === id || a.common)).sort((x, y) => !!y.common - !!x.common).slice(0, 6).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`).join('<br>')], ['첫 등장', appears(p)[0] ? `<a href="#t-${appears(p)[0]}">${appears(p)[0]}어장</a>` : ''], ['다른 이름', esc((art.alias || p.aliases.filter(a => a !== p.name)).join(', '))]], aaPic('p-' + id, p.name))}${article(S)}</article>`;
   },
   ability(id) {
     const a = D.byA[id]; if (!a) return V.none();
@@ -362,7 +365,7 @@ const V = {
       a.common && ['기술', `<div class="scroll"><table class="pab"><thead><tr><th>이름</th><th>사용자</th><th>설명</th></tr></thead><tbody>${techOf(a.kind).map(x => `<tr><td><a href="#${x.h}">${rb({ ...x, name: x.t })}</a></td><td>${x.u.map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join('<br>')}</td><td>${rich(x.d, id)}</td></tr>`).join('')}</tbody></table></div>`],
       !(a.common || a.sec) && !art.intro && st.parts.length && [(st.parts.every(([a]) => /^제\d의 탄환/.test(a.name)) && st.parts.length ? '능력' : '활용'), '', st.parts.map(([x, L, n]) => [x.name, n ? L.map(y => para(y, id)).join('') : paras(L, id)])],
       art.trivia && ['여담', list(art.trivia, id)], apSec(a)];
-    return crumb('<a href="#home">대문</a>', '<a href="#abilities">스탠드·능력</a>') + `<h1 class="title">${rb(a)}</h1>${see(art.see)}${abilNav(a)}<article class="art">${box(col, a, a.kind, a.stats ? radar(art.statsNow || a.stats) : '', [['사용자', u ? usersOf(a).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') : a.common ? new Set([...techOf(a.kind).flatMap(x => x.u), ...a.also]).size + '명' : esc(a.userText || '')], ['유형', esc(a.type || '')], ['첫 등장', a.first ? `<a href="#t-${a.first}">${a.first}어장</a>` : ''], ...(art.info || []).map(([k, v]) => [k, rich(v, id)])])}${article(S)}</article>`;
+    return crumb('<a href="#home">대문</a>', '<a href="#abilities">스탠드·능력</a>') + `<h1 class="title">${rb(a)}</h1>${see(art.see)}${abilNav(a)}<article class="art">${box(col, a, a.kind, a.stats ? radar(art.statsNow || a.stats) : '', [['사용자', u ? usersOf(a).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') : a.common ? new Set([...techOf(a.kind).flatMap(x => x.u), ...a.also]).size + '명' : esc(a.userText || '')], ['유형', esc(a.type || '')], ['첫 등장', a.first ? `<a href="#t-${a.first}">${a.first}어장</a>` : ''], ...(art.info || []).map(([k, v]) => [k, rich(v, id)])], aaPic('a-' + id, a.name))}${article(S)}</article>`;
   },
   world(id) {
     const w = D.world.find(x => x.id === id); if (!w) return V.none();
@@ -441,5 +444,5 @@ const pop = e => {
 document.addEventListener('mouseover', pop); document.addEventListener('mousemove', pop, { passive: true }); document.addEventListener('focusin', pop); addEventListener('scroll', popHide, { passive: true });
 addEventListener('keydown', e => { if (e.key === 'Escape') popHide(); });
 document.addEventListener('click', e => { if (e.target.closest('a')) popHide(); });
-window.WIKI = { D, appears, artOf, route, redraw, curHash, prep, episode };
+window.WIKI = { D, artOf, route, redraw, curHash, prep, episode };
 }
