@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=35ceb980bb`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=b8a2239d6d`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -149,13 +149,19 @@ const commonNav = a => {
 /* 능력 문서와 인물 문서 맨 위에 함께 쓴다. 인물 문서에서는 { user: id }만 넘긴다 */
 const abilNav = a => {
   if (a.common) return commonNav(a);
-  const u = D.byP[a.user], L = D.abilities.filter(x => u ? x.user === a.user || x.also?.includes(a.user) : a.type === '보조마법' ? x.type === a.type : !x.user && !x.common && x.kind === a.kind && x.type !== '보조마법'); if (L.length < (a.id ? 2 : 1)) return '';
+  /* 사용자가 여럿이면 한 명에 한 상자씩. 첫 사람만 펼쳐 둔다 */
+  if (a.id && D.byP[a.user] && a.also?.length) return usersOf(a).map((i, n) => heroNav({ ...a, user: i }, !n, 1)).join('');
+  return heroNav(a, true, a.id ? 2 : 1);
+};
+const usersOf = a => [...new Set([a.user, ...(a.also || [])])].filter(i => D.byP[i]);
+const heroNav = (a, open, min) => {
+  const u = D.byP[a.user], L = D.abilities.filter(x => u ? x.user === a.user || x.also?.includes(a.user) : a.type === '보조마법' ? x.type === a.type : !x.user && !x.common && x.kind === a.kind && x.type !== '보조마법'); if (L.length < min) return '';
   const K = ['스탠드', '마법', '기적', '파문', '회전', '파장', '기타 기술', '체질', '물건'], it = x => ({ id: x.id, h: 'a-' + x.id, t: x.name, ruby: x.ruby, hanja: x.hanja });
   const G = [...K.map(k => [k, L.filter(x => x.kind === k && !x.common).map(it)]), ['익힌 기술', L.filter(x => x.common).map(it)]].filter(x => x[1].length), me = a.id;
   if (!u) return navHtml(a.type === '보조마법' ? a.type : '그 밖의 ' + a.kind, 'f0', G, me, L.length + '개');
   /* 인물 한 명의 문서 묶음: 이름을 크게 단 어두운 상자. 작중 행적을 따로 뗀 인물은 「문서」 줄도 나온다 */
   if (artOf('p-' + u.id).parts) G.unshift(['문서', [{ id: '', h: 'p-' + u.id, t: '본문' }, { id: 'history', h: `p-${u.id}/history`, t: '작중 행적' }]]);
-  return `<details class="hero${u.img ? ' pic' : ''}" open style="--fc:${u.color || fc(u.faction)}"><summary>${me || a.hist ? `<a href="#p-${u.id}">${esc(u.name)}</a>` : `<span>${esc(u.name)}</span>`}</summary><div class="hg">${G.map(([g, X]) => `<div class="hr"><b>${esc(g)}</b><div>${X.map(x => x.id && x.id === (a.hist ? 'history' : me) || !x.id && !me && !a.hist ? `<span class="me">${rb(x)}</span>` : `<a href="#${x.h}">${rb(x)}</a>`).join('')}</div></div>`).join('')}</div>${u.img ? `<img class="hf${u.imgSource ? ' aa' : ''}" src="${esc(encodeURI(u.img))}" alt="">` : ''}</details>`;
+  return `<details class="hero${u.img ? ' pic' : ''}"${open ? ' open' : ''} style="--fc:${u.color || fc(u.faction)}"><summary>${me || a.hist ? `<a href="#p-${u.id}">${esc(u.name)}</a>` : `<span>${esc(u.name)}</span>`}</summary><div class="hg">${G.map(([g, X]) => `<div class="hr"><b>${esc(g)}</b><div>${X.map(x => x.id && x.id === (a.hist ? 'history' : me) || !x.id && !me && !a.hist ? `<span class="me">${rb(x)}</span>` : `<a href="#${x.h}">${rb(x)}</a>`).join('')}</div></div>`).join('')}</div>${u.img ? `<img class="hf${u.imgSource ? ' aa' : ''}" src="${esc(encodeURI(u.img))}" alt="">` : ''}</details>`;
 };
 const box = (col, h, sub, pic, rows) => `<aside class="box" style="--fc:${col}"><div class="hd"><h2>${h.name ? rb(h) : esc(h)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${pic ? `<div class="pic">${pic}</div>` : ''}<dl>${rows.filter(r => r && r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></aside>`;
 /* fix: 같은 이름이 여럿이라 자동 연결이 틀리는 칸. {칸에 적힌 말: 문서 id 또는 [[말, 문서 id], …]} */
@@ -254,7 +260,7 @@ const V = {
   },
   abilities() {
     const line = a => (artOf('a-' + a.id).short || a.desc.split(/(?<=다\.)(?:\[\d+\])? |\n|(?<=[^다\d]\.) /)[0]).replace(/\[\d+\]/g, '');
-    const tb = L => `<div class="scroll"><table class="ab"><thead><tr><th>이름</th><th>사용자</th><th>설명</th></tr></thead><tbody>${L.map(a => { const u = D.byP[a.user]; return `<tr><td><a href="#a-${a.id}">${rb(a)}</a></td><td>${u ? `<a href="#p-${u.id}">${esc(u.name)}</a>` : a.also ? a.also.slice(0, 3).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') + (a.also.length > 3 ? ' 등' : '') : esc(a.userText || '')}</td><td>${esc(line(a))}</td></tr>`; }).join('')}</tbody></table></div>`;
+    const tb = L => `<div class="scroll"><table class="ab"><thead><tr><th>이름</th><th>사용자</th><th>설명</th></tr></thead><tbody>${L.map(a => { const u = D.byP[a.user]; return `<tr><td><a href="#a-${a.id}">${rb(a)}</a></td><td>${u ? usersOf(a).slice(0, 3).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') + (usersOf(a).length > 3 ? ' 등' : '') : a.also ? a.also.slice(0, 3).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') + (a.also.length > 3 ? ' 등' : '') : esc(a.userText || '')}</td><td>${esc(line(a))}</td></tr>`; }).join('')}</tbody></table></div>`;
     const of = k => D.abilities.filter(a => a.kind === k).sort((a, b) => (a.first || 0) - (b.first || 0));
     const info = k => { const i = D.kinds.find(x => x.name === k); return i ? `<p>${rich(i.summary)}</p>` : ''; };
     return crumb('<a href="#home">대문</a>') + `<h1 class="title">스탠드·능력</h1><p class="lead">${D.abilities.length}개. 첫 등장 순서로 적었다.</p><article class="art">${article(KINDS.map(k => { const L = of(k); if (!L.length) return null; return k === '스탠드' ? [k, info(k), [['원작 스탠드', tb(L.filter(a => a.orig))], ['오리지널 스탠드', tb(L.filter(a => !a.orig))]]] : k === '마법' ? [k, info(k) + '<p><a href="#w-magic">마법 문서에서 자세히 보기</a></p>', ['고유마법', '보조마법'].map(t => [t, tb(L.filter(a => a.type === t))])] : k === '기타 기술' ? [k, info(k), [...new Set(L.map(a => a.type || '그 밖의 기술'))].sort((a, b) => (a === '그 밖의 기술') - (b === '그 밖의 기술')).map(t => [t, tb(L.filter(a => (a.type || '그 밖의 기술') === t))])] : [k, info(k) + tb(L)]; }))}</article>`;
@@ -315,7 +321,7 @@ const V = {
       a.common && ['기술', `<div class="scroll"><table class="pab"><thead><tr><th>이름</th><th>사용자</th><th>설명</th></tr></thead><tbody>${techOf(a.kind).map(x => `<tr><td><a href="#${x.h}">${rb({ ...x, name: x.t })}</a></td><td>${x.u.map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join('<br>')}</td><td>${rich(x.d, id)}</td></tr>`).join('')}</tbody></table></div>`],
       !(a.common || a.sec) && !art.intro && st.parts.length && [(st.parts.every(([a]) => /^제\d의 탄환/.test(a.name)) && st.parts.length ? '능력' : '작중 사용'), '', st.parts.map(([x, L, n]) => [x.name, n ? L.map(y => para(y, id)).join('') : paras(L, id)])],
       art.trivia && ['여담', list(art.trivia, id)], apSec(a)];
-    return crumb('<a href="#home">대문</a>', '<a href="#abilities">스탠드·능력</a>') + `<h1 class="title">${rb(a)}</h1>${see(art.see)}${abilNav(a)}<article class="art">${box(col, a, a.kind, a.stats ? radar(art.statsNow || a.stats) : '', [['사용자', u ? `<a href="#p-${u.id}">${esc(u.name)}</a>` : a.common ? new Set([...techOf(a.kind).flatMap(x => x.u), ...a.also]).size + '명' : esc(a.userText || '')], ['유형', esc(a.type || '')], ['첫 등장', a.first ? `<a href="#t-${a.first}">${a.first}어장</a>` : ''], ...(art.info || []).map(([k, v]) => [k, rich(v, id)])])}${article(S)}</article>`;
+    return crumb('<a href="#home">대문</a>', '<a href="#abilities">스탠드·능력</a>') + `<h1 class="title">${rb(a)}</h1>${see(art.see)}${abilNav(a)}<article class="art">${box(col, a, a.kind, a.stats ? radar(art.statsNow || a.stats) : '', [['사용자', u ? usersOf(a).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') : a.common ? new Set([...techOf(a.kind).flatMap(x => x.u), ...a.also]).size + '명' : esc(a.userText || '')], ['유형', esc(a.type || '')], ['첫 등장', a.first ? `<a href="#t-${a.first}">${a.first}어장</a>` : ''], ...(art.info || []).map(([k, v]) => [k, rich(v, id)])])}${article(S)}</article>`;
   },
   world(id) {
     const w = D.world.find(x => x.id === id); if (!w) return V.none();
