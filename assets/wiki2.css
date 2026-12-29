@@ -156,3 +156,12 @@ ruby{ruby-position:over;ruby-align:center;white-space:nowrap}.title:has(rt){marg
 @media(max-width:820px){.hero .hf{opacity:.38;width:60%}.hero .hf.aa{opacity:.3}.hero.pic .hg{padding-right:14px}}
 .hr rt{font-size:.68em;opacity:.8}.hr a:has(rt),.hr .me:has(rt){padding-top:7px}
 .hj{white-space:nowrap}.box .hd .hj{display:block;font-size:.72em;font-weight:600;opacity:.92}.hr>div{align-items:flex-end}.title:has(rt) .hj{font-size:.8em}
+
+/* AA. 글꼴과 크기는 참치(tunaground)의 AA 화면과 같다 */
+@font-face{font-family:AAFont;src:url("https://da1eth.github.io/HeadKasen/fonts/web/HeadKasen-Web.woff2") format("woff2");font-display:swap}
+@font-face{font-family:AAFont;src:url("https://cdn.jsdelivr.net/font-nanum/1.0/nanumgothiccoding/v2/NanumGothicCoding-Regular.woff") format("woff");unicode-range:U+AC00-D7A3,U+3130-318F}
+.aa{margin:0;width:max-content;font:15px/16px AAFont,HeadKasen,Saitamaar,sans-serif;letter-spacing:0;white-space:pre;color:#000;tab-size:8;-webkit-text-size-adjust:none;text-size-adjust:none}
+.box .pic.haa{padding:10px;background:#fff}.aav{display:block;width:100%;padding:0;border:0;background:#fff;overflow:hidden;cursor:zoom-in;text-align:left}.aav .aa{transform-origin:0 0}.aav:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.aad{padding:0;border:0;border-radius:10px;background:#fff;max-width:96vw;max-height:94vh;overflow:hidden}.aad[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.aad::backdrop{background:rgba(0,0,0,.6)}.aas{overflow:auto;padding:4px 18px 18px}.aax{justify-self:end;margin:8px 10px;padding:5px 14px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222;font:14px "Noto Sans KR",sans-serif;cursor:pointer}
+.aap{grid-template-rows:auto auto minmax(0,1fr) auto}.aap textarea{font:15px/16px AAFont,HeadKasen,Saitamaar,sans-serif;white-space:pre;overflow:auto;background:#fff;color:#000}.aap select{flex:1;min-width:0}.aab{margin-top:10px}.pic.haa .aab{justify-self:center}
+.editing .art .box{scroll-margin-top:84px}
