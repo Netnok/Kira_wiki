@@ -48,7 +48,7 @@ main{max-width:1180px;margin:auto;padding:28px max(3vw,16px) 96px}
 .box .hd p{margin:2px 0 0;font-size:14px;opacity:.9}
 .box .pic{display:grid;place-items:center;padding:22px;background:color-mix(in srgb,var(--fc,var(--ink)) 12%,var(--bg))}
 .mono{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font-family:"Gmarket Sans","Noto Sans KR",sans-serif;font-weight:700;font-size:44px;color:#fff;background:var(--fc,var(--ink));box-shadow:inset 0 -10px 0 rgba(0,0,0,.15)}
-.aa{margin:0;text-align:center}.aa img{display:block;max-width:100%;max-height:360px;margin:auto}.aa figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+.aa{margin:0}.aa img{display:block;max-width:100%;max-height:360px;margin:auto}.aa figcaption{font-size:13px;color:var(--mut);margin-top:6px}
 .box .pic{gap:14px}
 .mono.pic{background:#fff;overflow:hidden;place-items:start center}.mono.pic{border:2px solid var(--fc)}.mono.pic img{width:100%;height:100%;object-fit:cover}
 :root[data-theme=dark] .aa .aaimg{filter:invert(1)}
