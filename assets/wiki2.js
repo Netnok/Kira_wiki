@@ -272,19 +272,40 @@ const V = {
   },
   search() {
     const q = S.q; if (!q) return '<h1 class="title">검색</h1><p class="lead">위 검색창에 인물, 스탠드, 사건, 어장 번호를 적는다.</p>';
-    const lo = q.toLowerCase(), hit = s => s.toLowerCase().includes(lo);
-    const mark = s => { const i = s.toLowerCase().indexOf(lo); return i < 0 ? esc(s) : esc(s.slice(0, i)) + `<mark>${esc(s.slice(i, i + q.length))}</mark>` + mark(s.slice(i + q.length)); };
-    const cut = s => { s = s.replace(/\[\d+\]|## |^> ?|\*\*|~~/gm, '').replace(/\s+/g, ' '); const i = Math.max(0, s.toLowerCase().indexOf(lo)); return mark((i > 40 ? '…' : '') + s.slice(i > 40 ? i - 40 : 0, i + 110) + (s.length > i + 110 ? '…' : '')); };
-    const nm = o => names(o).some(hit), top = L => L.sort((a, b) => (b.name === q) - (a.name === q) || nm(b) - nm(a));
-    const P = top(D.people.filter(p => nm(p) || hit(p.desc))), A = top(D.abilities.filter(a => nm(a) || hit(a.desc)));
-    const W = D.world.map(w => [w, [w.title, w.summary, ...w.blocks.flatMap(b => b.text || b.items || [b.head, ...b.rows].map(r => r.join(' ')))]]).filter(([, L]) => L.some(hit));
-    const T = D.threads.map(t => [t, t.ft.split('\n').filter(hit)]).filter(x => x[1].length), n = P.length + A.length + W.length + T.length;
+    if (!/[\p{L}\p{N}]/u.test(q)) return `<h1 class="title">「${esc(q)}」 검색 결과</h1><p class="lead">0건. 검색 결과가 없다.</p>`;
+    /* 띄어쓰기·가운뎃점·대소문자는 무시하고 찾는다. 이름이 가까운 문서를 맨 위에, 나머지는 많이 나온 순서로 놓는다 */
+    const flat = s => String(s).toLowerCase().replace(/[\s·・.,:'"「」『』()\-]/g, ''), fq = flat(q) || q.toLowerCase();
+    const re = w => [...flat(w) || w].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s·・.,:\\-]*');
+    const words = [...new Set(q.split(/\s+/).filter(w => flat(w)))], rq = re(q), rw = words.length ? words.map(re) : [rq];
+    const all = new RegExp([...new Set([rq, ...rw])].sort((a, b) => b.length - a.length).join('|'), 'gi');
+    /* 낱말 앞머리에서 맞은 것만 제대로 센다. 「렌」을 찾을 때 「프리렌」이 앞서지 않게 */
+    const cnt = (s, r) => { let n = 0; for (const m of s.matchAll(new RegExp(r, 'gi'))) n += han(s[m.index - 1]) && han(m[0][0]) ? .01 : 1; return n; };
+    const score = s => { const a = cnt(s, rq); if (rw.length < 2) return a; const b = rw.map(r => cnt(s, r)); return a * 5 + (b.every(Boolean) ? Math.min(...b) : 0); };
+    const mark = s => { let o = '', l = 0; for (const m of s.matchAll(all)) { o += esc(s.slice(l, m.index)) + `<mark>${esc(m[0])}</mark>`; l = m.index + m[0].length; } return o + esc(s.slice(l)); };
+    const cut = s => { s = s.replace(/\[\d+(?:~\d+)?\]|## |^> ?|\*\*|~~/gm, '').replace(/\s+/g, ' '); const M = [...s.matchAll(all)], f = M.find(m => !han(s[m.index - 1])) || M[0], i = f ? f.index : 0; return mark((i > 40 ? '…' : '') + s.slice(i > 40 ? i - 40 : 0, i + 110) + (s.length > i + 110 ? '…' : '')); };
+    const flatten = (x, k) => typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.entries(x).flatMap(([a, v]) => a === 'see' || a === 'type' || a === 'to' ? [] : flatten(v)) : [];
+    /* 이름 점수: 제목과 같음 > 다른 이름과 같음 > 앞부분이 같음 > 낱말 하나와 같음 > 들어 있음 */
+    const near = (L, first = 0) => Math.max(0, ...L.map((s, i) => { const f = flat(s), t = i <= first; if (f === fq) return t ? 100 : 90; if (t && flat(s.replace(/\(.*\)$/, '')) === fq) return /대체역사|외전/.test(s) ? 108 : 99; const w = s.split(/[\s·・:()/]+/).map(flat); if (w.includes(fq)) return (t ? 80 : 60) + (f.startsWith(fq) ? 5 : 0); if (f.startsWith(fq)) return t ? 70 : 50; if (w.some(x => x.startsWith(fq))) return t ? 45 : 35; if (f.includes(fq)) return t ? 30 : 20; return words.length > 1 && words.every(x => f.includes(flat(x))) ? 25 : 0; }));
+    const doc = (kind, h, o, title, L, body, sm) => ({ kind, h, o, title, L, body, sm, s: (x => x && x - (/\((?:대체역사|외전)\)|^\d부 .+요시카게\(/.test(title) && flat(title) !== fq ? 12 : 0))(near(L)), b: score(body) });
+    const docs = [
+      ...D.people.map(p => { const a = D.articles['p-' + p.id]; return doc('등장인물', 'p-' + p.id, p, p.name, [...names(p), ...(a?.alias || [])], [p.desc, ...flatten(p.skills), ...flatten(a)].join('\n')); }),
+      ...D.abilities.map(a => doc('스탠드·능력', 'a-' + a.id, a, a.name, [...names(a), ...(a.ruby ? [a.ruby] : [])], [a.desc, ...flatten(D.articles['a-' + a.id])].join('\n'), D.byP[a.user]?.name)),
+      ...D.world.map(w => doc('세계관', 'w-' + w.id, null, w.title, [w.title], [w.summary, ...w.blocks.flatMap(b => b.text || b.items || [b.head, ...(b.rows || [])].map(r => [].concat(r || []).join(' '))), ...flatten(D.articles['w-' + w.id])].join('\n'))),
+      ...D.story.map(a => doc('줄거리', a.id, null, arcName(a), [arcName(a), a.name, a.title || ''], '', `${a.from}~${a.to}어장`)),
+    ];
+    const pop = d => d.pop ??= d.o ? appears(d.o).length : 0;
+    const best = docs.filter(d => d.s).sort((a, b) => b.s - a.s || pop(b) - pop(a) || a.title.length - b.title.length);
+    const T = D.threads.filter(t => t.ft).map(t => { const L = t.ft.split('\n').map((s, i) => [s, score(s) * (i < 2 ? 5 : 1)]).filter(x => x[1]); return { t, L, s: L.reduce((a, x) => a + x[1], 0) }; }).filter(x => x.L.length).sort((a, b) => b.s - a.s || a.t.n - b.t.n);
     const R = (h, t, d, sm = '') => `<a class="res" href="#${h}"><b>${mark(t)}${sm ? ` <small>${esc(sm)}</small>` : ''}</b><span>${d}</span></a>`;
+    const show = (d, kind) => { const al = d.L.slice(1).find(x => flat(x) === fq) || !flat(d.title).includes(fq) && d.L.slice(1).find(x => flat(x).includes(fq)); return R(d.h, d.title, cut(d.body.split('\n').find(x => x && !/^(>|#)/.test(x) && (kind || score(x))) || d.body), [kind && d.kind, d.sm, kind && al !== d.title && al].filter(Boolean).join(' · ')); };
+    const num = q.match(/^(\d+)\s*(?:어장)?$/), nt = num && D.byT[+num[1]];
+    const rest = k => docs.filter(d => d.kind === k && !d.s && d.b).sort((a, b) => b.b - a.b || pop(b) - pop(a));
+    const thr = T.length && [`어장 (${T.length})`, T.map(({ t, L }) => { const m = L.reduce((a, x) => x[1] > a[1] ? x : a); return R('t-' + t.n, t.n + '어장', cut(m[0]), L.length > 1 ? `외 ${L.length - 1}곳` : ''); }).join('')];
+    const body = ['등장인물', '스탠드·능력', '세계관'].map(k => { const L = rest(k); return L.length && [`${k} 본문 (${L.length})`, L.map(d => show(d)).join('')]; });
+    const n = best.length + (nt ? 1 : 0) + T.length + docs.filter(d => !d.s && d.b).length;
     return `<h1 class="title">「${esc(q)}」 검색 결과</h1><p class="lead">${n}건${n ? '' : '. 검색 결과가 없다.'}</p><article class="art">${n ? article([
-      P.length && [`등장인물 (${P.length})`, P.map(p => R('p-' + p.id, p.name, cut(p.desc), (names(p).slice(1).filter(hit)[0]) || '')).join('')],
-      A.length && [`스탠드·능력 (${A.length})`, A.map(a => R('a-' + a.id, a.name, cut(a.desc), D.byP[a.user]?.name)).join('')],
-      W.length && [`세계관 (${W.length})`, W.map(([w, L]) => R('w-' + w.id, w.title, cut(L.find(hit)))).join('')],
-      T.length && [`어장 (${T.length})`, T.map(([t, L]) => R('t-' + t.n, t.n + '어장', cut(L[0]), L.length > 1 ? `외 ${L.length - 1}곳` : '')).join('')]]) : ''}</article>`;
+      (best.length || nt) && [`이름이 맞는 문서 (${best.length + (nt ? 1 : 0)})`, (nt ? R('t-' + nt.n, nt.n + '어장', esc(nt.headline || nt.title || '')) : '') + best.map(d => show(d, 1)).join('')],
+      ...(words.length > 1 && !best.length ? [thr, ...body] : [...body, thr])]) : ''}</article>`;
   },
   person(id, sub) {
     const p = D.byP[id]; if (!p) return V.none();
