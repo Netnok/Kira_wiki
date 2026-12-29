@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=734953bc58`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces'].map(f => fetch(`data/${f}.json?v=45c33b0cdc`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -319,7 +319,7 @@ const V = {
       art.users && ['사용자', list(art.users, id)],
       ...(a.common || a.sec ? st.parts.map(([x, L]) => [x.name, L.map(y => para(y, id)).join('')]) : []),
       a.common && ['기술', `<div class="scroll"><table class="pab"><thead><tr><th>이름</th><th>사용자</th><th>설명</th></tr></thead><tbody>${techOf(a.kind).map(x => `<tr><td><a href="#${x.h}">${rb({ ...x, name: x.t })}</a></td><td>${x.u.map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join('<br>')}</td><td>${rich(x.d, id)}</td></tr>`).join('')}</tbody></table></div>`],
-      !(a.common || a.sec) && !art.intro && st.parts.length && [(st.parts.every(([a]) => /^제\d의 탄환/.test(a.name)) && st.parts.length ? '능력' : '작중 사용'), '', st.parts.map(([x, L, n]) => [x.name, n ? L.map(y => para(y, id)).join('') : paras(L, id)])],
+      !(a.common || a.sec) && !art.intro && st.parts.length && [(st.parts.every(([a]) => /^제\d의 탄환/.test(a.name)) && st.parts.length ? '능력' : '활용'), '', st.parts.map(([x, L, n]) => [x.name, n ? L.map(y => para(y, id)).join('') : paras(L, id)])],
       art.trivia && ['여담', list(art.trivia, id)], apSec(a)];
     return crumb('<a href="#home">대문</a>', '<a href="#abilities">스탠드·능력</a>') + `<h1 class="title">${rb(a)}</h1>${see(art.see)}${abilNav(a)}<article class="art">${box(col, a, a.kind, a.stats ? radar(art.statsNow || a.stats) : '', [['사용자', u ? usersOf(a).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') : a.common ? new Set([...techOf(a.kind).flatMap(x => x.u), ...a.also]).size + '명' : esc(a.userText || '')], ['유형', esc(a.type || '')], ['첫 등장', a.first ? `<a href="#t-${a.first}">${a.first}어장</a>` : ''], ...(art.info || []).map(([k, v]) => [k, rich(v, id)])])}${article(S)}</article>`;
   },
