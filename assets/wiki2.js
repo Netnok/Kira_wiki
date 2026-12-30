@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=3d3eaea79f`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=669b97c5f3`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -137,7 +137,10 @@ const personNav = id => {
   const B = navOf(id), h = b => navHtml(b.name, b.color, b.groups.map(([g, m]) => [g, m.map(k => { const [i, n] = k.split(':'), p = D.byP[i]; return { id: i, h: 'p-' + i, t: p.name, n: n?.replace(/_/g, ' '), gone: p.status === '사망' }; })]), id, new Set(b.groups.flatMap(([, m]) => m.map(k => k.split(':')[0]))).size + '명');
   return B.slice(0, 3).map(h).join('') + (B.length > 3 ? `<details class="navmore"><summary>관련 분류 ${B.length - 3}개 더 보기</summary>${B.slice(3).map(h).join('')}</details>` : '');
 };
-const placeOf = id => navOf(id).filter((b, i) => i < 4 || b.name === '외전 성배전쟁').map(b => { const [g, m] = b.groups.find(([, m]) => m.some(k => k.split(':')[0] === id)), n = m.find(k => k.split(':')[0] === id).split(':')[1]; return `${esc(b.name)}<small class="pl">${esc((n || g).replace(/_/g, ' '))}</small>`; }).join('');
+/* 잠깐 들른 곳은 소속 칸에 적지 않는다. 다른 소속이 하나도 없을 때만 적는다 */
+const VISIT = ['찾아온 사람', '피신한 사람', '키라 쪽', '제국 쪽', '집회가 보낸 사람', '아노르 론도행 열차'];
+const homeOf = id => { const B = navOf(id), H = B.filter(b => !VISIT.includes(b.groups.find(([, m]) => m.some(k => k.split(':')[0] === id))[0])); return H.length ? H : B; };
+const placeOf = id => homeOf(id).filter((b, i) => i < 4 || b.name === '외전 성배전쟁').map(b => { const [g, m] = b.groups.find(([, m]) => m.some(k => k.split(':')[0] === id)), n = m.find(k => k.split(':')[0] === id).split(':')[1]; return `${esc(b.name)}<small class="pl">${esc((n || g).replace(/_/g, ' '))}</small>`; }).join('');
 /* 공통 기술(common: 파문·회전·파장)은 누구 한 사람의 것이 아니다. 문서에는 사용자별 상자와 기술 목록을 붙이고, 인물 상자에서는 「익힌 기술」 줄에 모은다 */
 const techOf = K => [...D.abilities.filter(x => x.kind === K && !x.common).map(x => ({ t: x.name, ruby: x.ruby, hanja: x.hanja, h: 'a-' + x.id, id: x.id, u: [...new Set([x.user, ...(x.also || [])])].filter(i => D.byP[i]), first: x.first, d: x.desc.split('\n\n')[0] })), ...D.people.flatMap(p => (p.skills || []).filter(k => k.kind === K).map(k => ({ t: k.name, ruby: k.ruby, hanja: k.hanja, h: 'p-' + p.id, u: [p.id], first: k.first, d: k.desc })))].sort((x, y) => (x.first || 0) - (y.first || 0));
 /* rows: 맨 위에 올릴 사용자와 덧붙일 능력 문서, minor: 고유 기술이 있어도 「그 밖의 사용자」에 둘 인물 */
