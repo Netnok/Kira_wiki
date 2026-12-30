@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=a38339caf0`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=cbab6ec56c`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -37,7 +37,8 @@ function prep() {
 }
 const arcOf = n => D.arcs.find(a => n >= a.from && n <= a.to);
 const hasName = (t, a) => {
-  if (a.length > 2) return t.includes(a);
+  /* 「토키사키」 안의 「키사키」처럼 다른 이름에 든 것은 세지 않는다 */
+  if (a.length > 2) { for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i + 1)) if (!han(a[0]) || !han(t[i - 1])) return true; return false; }
   for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i + 1)) if (!han(t[i - 1]) && (!han(t[i + a.length]) || PART.includes(t[i + a.length]))) return true;
   return false;
 };
