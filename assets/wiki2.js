@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=d6828c6c34`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=ee4b8432bc`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -362,7 +362,7 @@ const V = {
     const F = p.info || {}, plainRef = v => v.split(/(\[\d{1,3}\])/).map(x => /^\[\d/.test(x) ? ref(x.slice(1, -1)) : esc(x)).join('');
     const prof = [...['이명', '가명'].map(k => [k, (F[k] || []).map(esc).join('<br>')]), ...['종족', '나이', '출신'].map(k => [k, Array.isArray(F[k]) ? F[k].map(([w, v]) => `<span class="age"><small>${esc(w)}</small>${plainRef(v)}</span>`).join('') : F[k] ? plainRef(F[k]) : '']), ['생일', F['생일'] ? plainRef(F['생일']) : ''], ['가족', (F['가족'] || []).map(([i, r]) => i ? `<a href="#p-${i}">${esc(D.byP[i].name)}</a> (${esc(r)})` : esc(r)).join('<br>')], ...(art.info || []).map(([k, v]) => [k, rich(v, id)])];
     return crumb('<a href="#home">대문</a>', '<a href="#people">등장인물</a>') + `<h1 class="title">${esc(p.name)}</h1>${see([...(art.see || []), ...twins(p)])}${abilNav({ user: id })}${personNav(id)}<article class="art">
-    ${box(col, p.name, '', aaPic('p-' + id, p.name) ? '' : p.img ? `<img src="${esc(p.img)}" alt="" style="max-width:100%">` : mono(p), [...prof, ['소속', placeOf(id)], ['상태', `${esc(p.status)}${p.statusAt ? ref(p.statusAt) : ''}`], ['스탠드', ab.filter(a => a.kind === '스탠드' && a.user === id).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`).join('<br>')], ['그 밖의 능력', ab.filter(a => a.kind !== '스탠드' && a.kind !== '물건' && (a.user === id || a.common)).sort((x, y) => !!y.common - !!x.common).slice(0, 6).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`).join('<br>')], ['첫 등장', appears(p)[0] ? `<a href="#t-${appears(p)[0]}">${appears(p)[0]}어장</a>` : '']], aaPic('p-' + id, p.name))}${article(S)}</article>`;
+    ${box(col, p.name, '', aaPic('p-' + id, p.name) ? '' : p.img ? `<img src="${esc(p.img)}" alt="" style="max-width:100%">` : mono(p), [...prof, ['소속', placeOf(id)], ['상태', `${esc(p.status)}${p.statusAt ? ref(p.statusAt) : ''}`], ['스탠드', [...ab.filter(a => a.kind === '스탠드' && a.user === id).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`), ...(p.skills || []).filter(k => k.kind === '스탠드' && !k.of).map(k => esc(k.name))].join('<br>')], ['그 밖의 능력', ab.filter(a => a.kind !== '스탠드' && a.kind !== '물건' && (a.user === id || a.common)).sort((x, y) => !!y.common - !!x.common).slice(0, 6).map(a => `<a href="#a-${a.id}">${esc(a.name)}</a>`).join('<br>')], ['첫 등장', appears(p)[0] ? `<a href="#t-${appears(p)[0]}">${appears(p)[0]}어장</a>` : '']], aaPic('p-' + id, p.name))}${article(S)}</article>`;
   },
   ability(id) {
     const a = D.byA[id]; if (!a) return V.none();
