@@ -9,7 +9,7 @@ const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92
 const PC = {};
 const pc = o => { if (!o?.color) return fc(o?.faction); return PC[o.color] ||= (() => { const c = [1, 3, 5].map(i => parseInt(o.color.slice(i, i + 2), 16)); let a = c, b = c; while (lum(a) > .18) a = a.map(v => v * .95); while (lum(b) < .26) b = b.map(v => v + (255 - v) * .08); const h = x => `rgb(${x.map(Math.round).join(' ')})`; return `light-dark(${h(a)},${h(b)})`; })(); };
 const STATN = ['파워', '스피드', '사정거리', '지속력', '정밀동작성', '성장성'];
-const PART = '은는이가을를의에와과도로만님씨께한보까부처뿐서랑야여';
+const PART = '으은는이가을를의에와과도로만님씨께한보까부처뿐서랑야여';
 /* 이름이지만 보통 명사로도 쓰여 자동 연결하지 않는 말 */
 const NOLINK = new Set(['용사', '마왕', '신', '선생', '선생님', '학장', '단테', '선대', '짐', '마신', '탑주', '대통령', '촌장', '군신', '성왕', '천사', '헌터', '재상', '근원', '바늘', '성배', '척력', '물건', '표면', '마커', '언니', '이상', '재생', '어머니', '화가', '성직자', '감옥', '메이드', '황제', '여황제', '부활', '합의', '철구', '비눗방울', '광자포', '마탑주', '감독관', '감시자', '성황', '왕녀', '총대장', '사냥꾼', '기사', '화살', '창조', '계승', '매혹', '텔레포트', '회귀', '부패', '블랙', '잡상인', '선배님', '궁극의 생명체', '시간의 의지', '중력의 의지', '부패의 의지', '그림자', '석화', '스캔', '신창', '눈사태', '블랙홀', '광륜']);
 const han = c => /[가-힣]/.test(c || '');
@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=77577e1321`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=d6828c6c34`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -42,7 +42,9 @@ const hasName = (t, a) => {
   for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i + 1)) if (!han(t[i - 1]) && (!han(t[i + a.length]) || PART.includes(t[i + a.length]))) return true;
   return false;
 };
-const appears = o => o._ap ||= D.threads.filter(t => t.done && names(o).some(a => inScope(o, a, t.n) && hasName(t.ft, a))).map(t => t.n);
+/* 능력·물건은 본문 각주에 적은 어장도 등장 어장으로 센다 */
+const cited = o => o._ct ||= new Set(o.kind ? [...(o.desc || '').matchAll(/\[(\d+)\]/g)].map(m => +m[1]) : []);
+const appears = o => o._ap ||= D.threads.filter(t => t.done && (cited(o).has(t.n) || names(o).some(a => inScope(o, a, t.n) && hasName(t.ft, a)))).map(t => t.n);
 
 /* ---------- 본문: 이름 자동 연결 + 어장 각주 ---------- */
 const ref = n => { const [a, b] = String(n).split('~'); return `<a class="ref" href="#t-${a}" data-t="${a}${b ? '~' + b : ''}">[${n}]</a>`; };
