@@ -267,7 +267,7 @@ const kindNav = () => `<div class="wcards">${KINDS.map(k => [k, D.abilities.filt
 const V = {
   home() {
     const N = D.nav.boxes, main = N.find(b => b.name === '키라 일행'), boss = N.find(b => b.name === '각 부의 보스들');
-    return `<h1 class="title">키라 용사파티 위키</h1><p class="lead">일기노스의 참치 앵커판 AA 연재 「[죠죠/AA/다이스] 용사파티의 마지막 멤버는! 「키라 요시카게」다!」의 팬 위키.</p>
+    return `<h1 class="title">키라용사 위키</h1><p class="lead">일기노스의 참치 앵커판 AA 연재 「[죠죠/AA/다이스] 용사파티의 마지막 멤버는! 「키라 요시카게」다!」, 줄여서 「키라용사」의 팬 위키.</p>
     <div class="see"><p>문서 ${(D.people.length + D.abilities.length + D.world.length + D.threads.length).toLocaleString()}개: <a href="#people">등장인물</a> ${D.people.length}명, <a href="#abilities">스탠드·능력</a> ${D.abilities.length}개, <a href="#world">세계관</a> ${D.world.length}쪽, 줄거리 ${D.threads.length}어장</p></div><article class="art">` + plain([
       ['줄거리', arcTable()],
       ['주인공 일행', peopleBox(main, null, true)],
@@ -408,7 +408,7 @@ function route() {
   if (tn && pt && document.querySelector(`[data-part="${pt}"]`)) { $('pop').hidden = true; toThread(+tn[1]); document.dispatchEvent(new Event('wiki:draw')); return; }
   const pages = { home: V.home, people: V.people, abilities: V.abilities, world: V.worlds, story: V.story, sidestories: V.sidestories, search: V.search };
   $('main').innerHTML = Object.hasOwn(pages, h) ? pages[h]() : (m = h.match(/^abilities\/(.+)$/)) ? V.abilities() : pt ? V.part(pt) : (m = h.match(/^p-([\w-]+?)(\/history)?$/)) ? V.person(m[1], m[2]) : (m = h.match(/^a-([\w-]+)$/)) ? V.ability(m[1]) : (m = h.match(/^(?:w|world)-([\w-]+)$/)) ? V.world(m[1]) : V.none();
-  document.title = (() => { const c = $('main').querySelector('.title').cloneNode(true); c.querySelectorAll('rt').forEach(x => x.remove()); return c.textContent; })() + ' - 키라 용사파티 위키'; $('pop').hidden = true; side(); setSide(false); scrollTo(0, 0);
+  document.title = (() => { const c = $('main').querySelector('.title').cloneNode(true); c.querySelectorAll('rt').forEach(x => x.remove()); return c.textContent; })() + ' - 키라용사 위키'; $('pop').hidden = true; side(); setSide(false); scrollTo(0, 0);
   if (tn && pt) toThread(+tn[1]);
   if ((m = h.match(/^abilities\/(.+)$/))) { const t = [...document.querySelectorAll('.sec>summary h2')].find(x => x.textContent.endsWith(' ' + m[1])); t?.closest('.sec').scrollIntoView(); }
   document.dispatchEvent(new Event('wiki:draw'));
