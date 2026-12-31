@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=30c46b36ff`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=a3517ebdd1`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -30,7 +30,7 @@ function prep() {
   D.names = new Map();
   const add = (o, k) => names(o).forEach(a => { if (a.length < 2 || NOLINK.has(a)) return; if (!D.names.has(a)) D.names.set(a, []); const L = D.names.get(a); if (!L.some(x => x.o === o)) L.push({ o, k }); });
   D.people.forEach(p => add(p, 'p')); D.abilities.forEach(a => add(a, 'a'));
-  add({ id: 'demonkind', name: '마족' }, 'w'); add({ id: 'mugan', name: '무간' }, 'w'); /* 종족 문서도 본문에서 연결한다 */
+  add({ id: 'demonkind', name: '마족' }, 'w'); add({ id: 'mugan', name: '무간' }, 'w'); add({ id: 'dragon-slayers', name: '용살창' }, 'w'); add({ id: 'dimension-gate', name: '차원문' }, 'w'); add({ id: 'outer-gods', name: '외신살' }, 'w'); /* 종족 문서도 본문에서 연결한다 */
   const keys = [...D.names.keys()].sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   D.rx = new RegExp(keys.join('|'), 'g');
   D.threads.forEach(t => { t.ft = t.done ? [t.title, t.headline, ...['plot', 'side', 'ifs', 'battles', 'setting', 'abilities', 'people'].flatMap(k => (t[k] || []).map(x => typeof x === 'string' ? x : [x.t, ...x.s].join(' ')))].join('\n') : ''; });
@@ -229,6 +229,7 @@ const artOf = k => D.articles[k] || {};
 const see = L => L?.length ? `<div class="see">${L.map(([t, h, l]) => `<p>${esc(t)} <a href="#${h}">${esc(l)}</a> 문서로.</p>`).join('')}</div>` : '';
 const twins = p => { const b = p.name.replace(/\(.*\)$/, ''); return D.people.filter(q => q !== p && q.name.replace(/\(.*\)$/, '') === b).map(q => ['이름이 같은 다른 인물은', 'p-' + q.id, q.name]); };
 
+const TYPES = { '기타 기술': ['고유한 능력', '권능', '검술·무술', '흡혈귀·어둠의 일족의 기술', '시술', '정신과 네트워크', '성배전쟁(외전)'], '물건': ['일레이나의 마도구', '마도구와 장치', '유해와 유물', '무기', '약과 치료 도구', '그 밖의 물건'] };
 const KINDS = ['스탠드', '마법', '기적', '파문', '회전', '파장', '기타 기술', '탤런트', '물건'];
 /* 목차 없이 제목만 나누는 틀(대문, 목록) */
 const plain = L => L.map(([t, b]) => `<section class="ps"><h2>${esc(t)}</h2>${b}</section>`).join('');
@@ -296,7 +297,7 @@ const V = {
     const tb = L => `<div class="scroll"><table class="ab"><thead><tr><th>이름</th><th>사용자</th><th>설명</th></tr></thead><tbody>${L.map(a => { const u = D.byP[a.user]; return `<tr><td><a href="#a-${a.id}">${rb(a)}</a></td><td>${u ? usersOf(a).slice(0, 3).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') + (usersOf(a).length > 3 ? ' 등' : '') : a.also ? a.also.slice(0, 3).map(i => `<a href="#p-${i}">${esc(D.byP[i].name)}</a>`).join(', ') + (a.also.length > 3 ? ' 등' : '') : esc(a.userText || '')}</td><td>${esc(line(a))}</td></tr>`; }).join('')}</tbody></table></div>`;
     const of = k => D.abilities.filter(a => a.kind === k).sort((a, b) => (a.first || 0) - (b.first || 0));
     const info = k => { const i = D.kinds.find(x => x.name === k); return i ? `<p>${rich(i.summary)}</p>` : ''; };
-    return crumb('<a href="#home">대문</a>') + `<h1 class="title">스탠드·능력</h1><p class="lead">${D.abilities.length}개. 첫 등장 순서로 적었다.</p><article class="art">${article(KINDS.map(k => { const L = of(k); if (!L.length) return null; return k === '스탠드' ? [k, info(k), [['원작 스탠드', tb(L.filter(a => a.orig))], ['오리지널 스탠드', tb(L.filter(a => !a.orig))]]] : k === '마법' ? [k, info(k) + '<p><a href="#w-magic">마법 문서에서 자세히 보기</a></p>', ['고유마법', '보조마법'].map(t => [t, tb(L.filter(a => a.type === t))])] : k === '기타 기술' ? [k, info(k), [...new Set(L.map(a => a.type || '그 밖의 기술'))].sort((a, b) => (a === '그 밖의 기술') - (b === '그 밖의 기술')).map(t => [t, tb(L.filter(a => (a.type || '그 밖의 기술') === t))])] : [k, info(k) + tb(L)]; }))}</article>`;
+    return crumb('<a href="#home">대문</a>') + `<h1 class="title">스탠드·능력</h1><p class="lead">${D.abilities.length}개. 첫 등장 순서로 적었다.</p><article class="art">${article(KINDS.map(k => { const L = of(k); if (!L.length) return null; return k === '스탠드' ? [k, info(k), [['원작 스탠드', tb(L.filter(a => a.orig))], ['오리지널 스탠드', tb(L.filter(a => !a.orig))]]] : k === '마법' ? [k, info(k) + '<p><a href="#w-magic">마법 문서에서 자세히 보기</a></p>', ['고유마법', '보조마법'].map(t => [t, tb(L.filter(a => a.type === t))])] : k === '기타 기술' || k === '물건' ? [k, info(k), TYPES[k].map(t => [t, tb(L.filter(a => a.type === t))])] : [k, info(k) + tb(L)]; }))}</article>`;
   },
   worlds: () => crumb('<a href="#home">대문</a>') + `<h1 class="title">세계관</h1><article class="art">${plain(D.nav.world.map(([g, m]) => [g, `<div class="wcards">${m.map(i => D.world.find(x => x.id === i)).map(w => `<a href="#w-${w.id}"><b>${esc(w.title)}</b><span>${esc(w.summary.replace(/\[\d+\]/g, ''))}</span></a>`).join('')}</div>`]))}</article>`,
   sidestories() {
