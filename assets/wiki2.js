@@ -18,7 +18,7 @@ const names = o => [o.name, ...(o.aliases || [])];
 /* 기술 이름: 한글(한자) 위에 외래어 이름을 작게 단다. ruby·hanja 칸이 있는 것만 */
 const rb = o => { const n = esc(o.name || o.t), h = o.hanja ? `<span class="hj">(${o.hanja})</span>` : ''; return (o.ruby ? `<ruby>${n}<rt>${esc(o.ruby)}</rt></ruby>` : n) + (h && '<wbr>' + h); };
 
-Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=b4d94e39f1`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
+Promise.all(['threads', 'story', 'arcs', 'people', 'abilities', 'world', 'articles', 'nav', 'kinds', 'faces', 'aa'].map(f => fetch(`data/${f}.json?v=26c91db9c1`).then(r => { if (!r.ok) throw new Error(f); return r.json().then(j => D[f] = j); })))
   .then(() => { prep(); route(); })
   .catch(e => { $('main').innerHTML = `<p class="empty">데이터를 불러오지 못했다 (${esc(e.message)}).</p>`; });
 
@@ -160,7 +160,7 @@ const abilNav = a => {
 const usersOf = a => [...new Set([a.user, ...(a.also || [])])].filter(i => D.byP[i]);
 const heroNav = (a, open, min) => {
   const u = D.byP[a.user], L = D.abilities.filter(x => u ? x.user === a.user || x.also?.includes(a.user) : a.type === '보조마법' ? x.type === a.type : !x.user && !x.common && x.kind === a.kind && x.type !== '보조마법'); if (L.length < min) return '';
-  const K = ['스탠드', '마법', '기적', '파문', '회전', '파장', '기타 기술', '체질', '물건'], it = x => ({ id: x.id, h: 'a-' + x.id, t: x.name, ruby: x.ruby, hanja: x.hanja });
+  const K = ['스탠드', '마법', '기적', '파문', '회전', '파장', '기타 기술', '탤런트(영혼의 자질)', '물건'], it = x => ({ id: x.id, h: 'a-' + x.id, t: x.name, ruby: x.ruby, hanja: x.hanja });
   const G = [...K.map(k => [k, L.filter(x => x.kind === k && !x.common).map(it)]), ['익힌 기술', L.filter(x => x.common).map(it)]].filter(x => x[1].length), me = a.id;
   if (!u) return navHtml(a.type === '보조마법' ? a.type : '그 밖의 ' + a.kind, 'f0', G, me, L.length + '개');
   /* 인물 한 명의 문서 묶음: 이름을 크게 단 어두운 상자. 작중 행적을 따로 뗀 인물은 「문서」 줄도 나온다 */
@@ -229,7 +229,7 @@ const artOf = k => D.articles[k] || {};
 const see = L => L?.length ? `<div class="see">${L.map(([t, h, l]) => `<p>${esc(t)} <a href="#${h}">${esc(l)}</a> 문서로.</p>`).join('')}</div>` : '';
 const twins = p => { const b = p.name.replace(/\(.*\)$/, ''); return D.people.filter(q => q !== p && q.name.replace(/\(.*\)$/, '') === b).map(q => ['이름이 같은 다른 인물은', 'p-' + q.id, q.name]); };
 
-const KINDS = ['스탠드', '마법', '기적', '파문', '회전', '파장', '기타 기술', '체질', '물건'];
+const KINDS = ['스탠드', '마법', '기적', '파문', '회전', '파장', '기타 기술', '탤런트(영혼의 자질)', '물건'];
 /* 목차 없이 제목만 나누는 틀(대문, 목록) */
 const plain = L => L.map(([t, b]) => `<section class="ps"><h2>${esc(t)}</h2>${b}</section>`).join('');
 const arcName = a => a.name + (a.title ? ' ' + a.title : '');
